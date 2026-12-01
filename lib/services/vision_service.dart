@@ -8,6 +8,26 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
 import 'package:vibration/vibration.dart';
 
+const classNamesAr = <String, String>{
+  'person': 'شخص',
+  'vehicle': 'مركبة',
+  'two_wheeler': 'دراجة أو موتوسيكل',
+  'stairs': 'سلم',
+  'manhole': 'بالوعة أو غرفة تفتيش',
+  'traffic_sign': 'إشارة أو لافتة مرور',
+  'crosswalk': 'معبر مشاة',
+  'road': 'طريق',
+  'building': 'مبنى',
+  'tree': 'شجرة',
+  'electrical': 'معدات كهرباء',
+  'traffic_barrier': 'حاجز مرور',
+  'seating': 'مقعد',
+  'street_obstacle': 'عائق في الطريق',
+  'dog': 'كلب',
+};
+
+String arName(String cls) => classNamesAr[cls.toLowerCase()] ?? cls;
+
 class DetectionResult {
   final String label;
   final double confidence;
@@ -50,8 +70,8 @@ class VisionService {
   // ارتفاع حقيقي تقريبي بالمتر لكل كلاس (لحساب المسافة)
   static const Map<String, double> _realHeight = {
     'person': 1.7,
-    'vehicle': 1.6,          // وسط بين Car 1.5 / Truck 3.0 / Bus 3.2
-    'two_wheeler': 1.1,      // Bike 1.0 / Motorcycle 1.1
+    'vehicle': 1.6, // وسط بين Car 1.5 / Truck 3.0 / Bus 3.2
+    'two_wheeler': 1.1, // Bike 1.0 / Motorcycle 1.1
     'stairs': 1.0,
     'manhole': 0.6,
     'traffic_sign': 0.7,
@@ -59,37 +79,20 @@ class VisionService {
     'road': 1.0,
     'building': 10.0,
     'tree': 4.0,
-    'electrical': 4.0,       // Pole 8.0 / Box 1.2
-    'traffic_barrier': 0.8,  // Guard rail 0.8 / Cone 0.7 / Barrel 0.9
-    'seating': 0.9,          // Bench 0.9 / Chair 0.9
-    'street_obstacle': 0.8,  // Dustbin 0.9 / Hydrant 0.8 / Pot 0.5 / Rack 0.8
+    'electrical': 4.0, // Pole 8.0 / Box 1.2
+    'traffic_barrier': 0.8, // Guard rail 0.8 / Cone 0.7 / Barrel 0.9
+    'seating': 0.9, // Bench 0.9 / Chair 0.9
+    'street_obstacle': 0.8, // Dustbin 0.9 / Hydrant 0.8 / Pot 0.5 / Rack 0.8
     'dog': 0.5,
   };
 
-  static const double _focalFactor = 0.85;
   // عدّل الرقم ده بالمعايرة: لو المسافة المعروضة أكبر من الحقيقية قلّله، والعكس
-  static const Map<String, String> _arabic = {
-    'person': 'شخص',
-    'vehicle': 'مركبة',
-    'two_wheeler': 'دراجة',
-    'stairs': 'سلالم',
-    'manhole': 'فتحة صرف',
-    'traffic_sign': 'لافتة مرور',
-    'crosswalk': 'عبور مشاة',
-    'road': 'طريق',
-    'building': 'مبنى',
-    'tree': 'شجرة',
-    'electrical': 'عمود أو صندوق كهرباء',
-    'traffic_barrier': 'حاجز مروري',
-    'seating': 'مقعد',
-    'street_obstacle': 'عائق في الطريق',
-    'dog': 'كلب',
-  };
+  static const double _focalFactor = 0.85;
 
   static const Set<String> _ignored = {
-    'Road',
-    'Pedestrian crosswalk',
-    'Building'
+    'road',
+    'crosswalk',
+    'building',
   };
 
   final FlutterTts _tts = FlutterTts();
@@ -154,7 +157,7 @@ class VisionService {
 
   /// المسافة بمعادلة الكاميرا الثقبية مدموجة مع هندسة الأفق الأرضي
   double _estimateDistance(String name, double boxH, [double? boxBottom]) {
-    final real = _realHeight[name] ?? 1.0;
+    final real = _realHeight[name.toLowerCase()] ?? 1.0;
     if (boxH < 0.02) return 20.0;
     final dFocal = (real * _focalFactor) / boxH;
 
@@ -226,23 +229,21 @@ class VisionService {
       final score = d[i + 4];
       final cls = d[i + 5].toInt();
       String en = cls < _labels.length ? _labels[cls] : 'class$cls';
-      if (_ignored.contains(en)) continue;
+      final normalizedEn = en.toLowerCase();
+      if (_ignored.contains(normalizedEn)) continue;
       // تجاهل مربعات صغيرة جدًا (غالبًا ضوضاء)
       if (box.width < 0.04 || box.height < 0.04) continue;
 
       // ── فلاتر التصحيح الهندسي والمنطقي (Spatial & Contextual Sanity Check) ──
-      // 1. تصحيح الخلط بين الكلب والكرسي:
-      // الكلب الطبيعي كائن منخفض على الأرض (box.top > 0.45). إذا كان الجزء العلوي للكائن يمتد لأعلى (box.top < 0.42)
-      // وله نسبة طول إلى عرض رأسية (ظهر الكرسي)، فهذا كرسي (Chair) وليس كلباً!
-      if (en == 'Dog') {
+      // 1. تصحيح الخلط بين الكلب والكرسي/المقعد:
+      if (normalizedEn == 'dog') {
         if (box.top < 0.42 || (box.height / box.width > 1.15)) {
-          en = 'Chair';
+          en = 'seating';
         }
       }
 
       // 2. تصحيح خطأ السلالم الوهمية من خطوط الأرضيات والسجاد:
-      // السلالم الحقيقية تشغل مساحة عريضة في مسار الأقدام السفلي (box.bottom > 0.55 و box.width > 0.25).
-      if (en == 'Stairs') {
+      if (en.toLowerCase() == 'stairs') {
         if (box.bottom < 0.55 || box.width < 0.22) {
           continue; // تجاهل التنبيه الكاذب للسلالم
         }
@@ -250,7 +251,7 @@ class VisionService {
 
       final dist = _estimateDistance(en, box.height, box.bottom);
       all.add(DetectionResult(
-        label: _arabic[en] ?? en,
+        label: arName(en),
         confidence: score,
         distanceMeters: dist,
         urgency: dist <= 1.5 ? 'critical' : (dist <= 3.0 ? 'warning' : 'info'),

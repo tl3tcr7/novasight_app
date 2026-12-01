@@ -24,6 +24,9 @@ class _LiveDetectionScreenState extends State<LiveDetectionScreen>
   String? _error;
   String _status = 'جاري مسح المسار...';
   int _latency = 0;
+  int _fps = 0;
+  int _framesInSecond = 0;
+  DateTime _fpsTimerStart = DateTime.now();
   int _emptyFrames = 0;
 
   late final AnimationController _pulse;
@@ -42,11 +45,23 @@ class _LiveDetectionScreenState extends State<LiveDetectionScreen>
     _start();
   }
 
+  void _updateFps() {
+    _framesInSecond++;
+    final now = DateTime.now();
+    final elapsedMs = now.difference(_fpsTimerStart).inMilliseconds;
+    if (elapsedMs >= 1000) {
+      _fps = (_framesInSecond * 1000 / elapsedMs).round();
+      _framesInSecond = 0;
+      _fpsTimerStart = now;
+    }
+  }
+
   Future<void> _start() async {
     await VisionService.instance.init();
     if (!mounted) return;
     if (!VisionService.instance.isModelLoaded) {
-      setState(() => _error = 'تعذر تحميل الموديل. تأكد من وجود best.tflite و labels.txt');
+      setState(() =>
+      _error = 'تعذر تحميل الموديل. تأكد من وجود best.tflite و labels.txt');
       return;
     }
     await _initCamera();
@@ -92,7 +107,9 @@ class _LiveDetectionScreenState extends State<LiveDetectionScreen>
       _streaming = true;
     } catch (e) {
       debugPrint('Camera init error: $e');
-      if (mounted) setState(() => _error = 'تعذر تشغيل الكاميرا. تأكد من الصلاحيات');
+      if (mounted) {
+        setState(() => _error = 'تعذر تشغيل الكاميرا. تأكد من الصلاحيات');
+      }
     }
   }
 
@@ -112,6 +129,7 @@ class _LiveDetectionScreenState extends State<LiveDetectionScreen>
         setState(() {
           _detections = results;
           _latency = VisionService.instance.lastLatencyMs;
+          _updateFps();
           if (results.length == 1) {
             _status = f.direction == 'أمامك'
                 ? 'قدامك ${f.label} (${f.distanceMeters.toStringAsFixed(1)}م)'
@@ -299,13 +317,25 @@ class _LiveDetectionScreenState extends State<LiveDetectionScreen>
           ),
         ),
 
-        // زمن المعالجة (تشخيص)
+        // مؤشر FPS وزمن المعالجة (تشخيص)
         Positioned(
           top: 8,
           left: 12,
-          child: Text(
-            '${_latency}ms',
-            style: const TextStyle(color: Colors.white38, fontSize: 11),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.black54,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Text(
+              'FPS: $_fps  |  ${_latency}ms',
+              style: GoogleFonts.jetBrainsMono(
+                color: Colors.white70,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ),
 
@@ -417,7 +447,8 @@ class _LiveDetectionScreenState extends State<LiveDetectionScreen>
                 children: _detections.skip(1).map((obs) {
                   return Container(
                     margin: const EdgeInsets.only(left: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.white10,
                       borderRadius: BorderRadius.circular(8),
@@ -427,7 +458,8 @@ class _LiveDetectionScreenState extends State<LiveDetectionScreen>
                       children: [
                         Text(
                           '${obs.label} (${obs.direction})',
-                          style: GoogleFonts.cairo(fontSize: 12, color: Colors.white),
+                          style: GoogleFonts.cairo(
+                              fontSize: 12, color: Colors.white),
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -465,7 +497,8 @@ class _LiveDetectionScreenState extends State<LiveDetectionScreen>
               ),
               onPressed: () {
                 if (_detections.isEmpty) {
-                  VisionService.instance.speak('المسار مفتوح تماماً، لا توجد عوائق مرصودة');
+                  VisionService.instance
+                      .speak('المسار مفتوح تماماً، لا توجد عوائق مرصودة');
                 } else {
                   final parts = _detections.take(4).map((r) {
                     final m = r.distanceMeters.toStringAsFixed(1);
@@ -524,7 +557,8 @@ class _BoxPainter extends CustomPainter {
       )..layout(maxWidth: size.width);
 
       final dy = (r.top - tp.height).clamp(0.0, size.height - tp.height);
-      final dx = r.left.clamp(0.0, (size.width - tp.width).clamp(0.0, size.width));
+      final dx =
+      r.left.clamp(0.0, (size.width - tp.width).clamp(0.0, size.width));
       tp.paint(canvas, Offset(dx, dy));
     }
   }
