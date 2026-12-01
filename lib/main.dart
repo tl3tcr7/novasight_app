@@ -23,7 +23,9 @@ import 'screens/family_alerts_screen.dart';
 import 'screens/bluetooth_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/chatbot_screen.dart';
+import 'screens/live_detection_screen.dart';
 import 'widgets/voice_command_sheet.dart';
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -133,14 +135,15 @@ class _MainShellState extends State<MainShell> {
           activeIcon: Icons.settings),
     ];
 
-    const glassesPages = [
+    const UserPages = [
       HomeScreen(),
       LocationScreen(),
       FamilyScreen(),
       BluetoothScreen(),
+      LiveDetectionScreen(),
     ];
 
-    const glassesNavItems = [
+    const UserNavItems = [
       _NavItem(
           labelKey: 'home',
           icon: Icons.home_outlined,
@@ -157,10 +160,15 @@ class _MainShellState extends State<MainShell> {
           labelKey: 'glasses',
           icon: Icons.bluetooth_outlined,
           activeIcon: Icons.bluetooth),
+
+      _NavItem(
+          labelKey: 'camera',
+          icon: Icons.camera_alt_outlined,
+          activeIcon: Icons.camera_alt),
     ];
 
-    final pages = isFamily ? familyPages : glassesPages;
-    final navItems = isFamily ? familyNavItems : glassesNavItems;
+    final pages = isFamily ? familyPages : UserPages;
+    final navItems = isFamily ? familyNavItems : UserNavItems;
 
     return Scaffold(
       backgroundColor: AppTheme.background,
