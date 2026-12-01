@@ -43,68 +43,47 @@ class VisionService {
   VisionService._();
   static final VisionService instance = VisionService._();
 
-  static const String _modelPath = 'assets/models/best.tflite';
-  static const String _labelsPath = 'assets/models/labels.txt';
+  static const String _modelPath = 'assets/models/seeforme.tflite';
+  static const String _labelsPath = 'assets/models/seeforme_labels.txt';
   static const int _frameSkip = 2;
 
   // ارتفاع حقيقي تقريبي بالمتر لكل كلاس (لحساب المسافة)
   static const Map<String, double> _realHeight = {
-    'Bike': 1.0,
-    'Building': 10.0,
-    'Car': 1.5,
-    'Person': 1.7,
-    'Stairs': 1.0,
-    'Traffic sign': 0.7,
-    'Electrical Pole': 8.0,
-    'Road': 1.0,
-    'Motorcycle': 1.1,
-    'Dustbin': 0.9,
-    'Dog': 0.5,
-    'Manhole': 0.6,
-    'Tree': 4.0,
-    'Guard rail': 0.8,
-    'Pedestrian crosswalk': 1.0,
-    'Truck': 3.0,
-    'Bus': 3.2,
-    'Bench': 0.9,
-    'Traffic Cone': 0.7,
-    'Fire hydrant': 0.8,
-    'Traffic Barrel': 0.9,
-    'Plant Pot': 0.5,
-    'Electrical Box': 1.2,
-    'Chair': 0.9,
-    'Bicycle Rack': 0.8,
+    'person': 1.7,
+    'vehicle': 1.6,          // وسط بين Car 1.5 / Truck 3.0 / Bus 3.2
+    'two_wheeler': 1.1,      // Bike 1.0 / Motorcycle 1.1
+    'stairs': 1.0,
+    'manhole': 0.6,
+    'traffic_sign': 0.7,
+    'crosswalk': 1.0,
+    'road': 1.0,
+    'building': 10.0,
+    'tree': 4.0,
+    'electrical': 4.0,       // Pole 8.0 / Box 1.2
+    'traffic_barrier': 0.8,  // Guard rail 0.8 / Cone 0.7 / Barrel 0.9
+    'seating': 0.9,          // Bench 0.9 / Chair 0.9
+    'street_obstacle': 0.8,  // Dustbin 0.9 / Hydrant 0.8 / Pot 0.5 / Rack 0.8
+    'dog': 0.5,
   };
 
-  // عدّل الرقم ده بالمعايرة: لو المسافة المعروضة أكبر من الحقيقية قلّله، والعكس
   static const double _focalFactor = 0.85;
-
+  // عدّل الرقم ده بالمعايرة: لو المسافة المعروضة أكبر من الحقيقية قلّله، والعكس
   static const Map<String, String> _arabic = {
-    'Bike': 'دراجة',
-    'Building': 'مبنى',
-    'Car': 'سيارة',
-    'Person': 'شخص',
-    'Stairs': 'سلالم',
-    'Traffic sign': 'لافتة مرور',
-    'Electrical Pole': 'عمود كهرباء',
-    'Road': 'طريق',
-    'Motorcycle': 'دراجة نارية',
-    'Dustbin': 'سلة قمامة',
-    'Dog': 'كلب',
-    'Manhole': 'فتحة صرف',
-    'Tree': 'شجرة',
-    'Guard rail': 'حاجز طريق',
-    'Pedestrian crosswalk': 'عبور مشاة',
-    'Truck': 'شاحنة',
-    'Bus': 'أتوبيس',
-    'Bench': 'مقعد',
-    'Traffic Cone': 'مخروط مروري',
-    'Fire hydrant': 'صنبور إطفاء',
-    'Traffic Barrel': 'برميل مروري',
-    'Plant Pot': 'أصيص نبات',
-    'Electrical Box': 'صندوق كهرباء',
-    'Chair': 'كرسي',
-    'Bicycle Rack': 'حامل دراجات',
+    'person': 'شخص',
+    'vehicle': 'مركبة',
+    'two_wheeler': 'دراجة',
+    'stairs': 'سلالم',
+    'manhole': 'فتحة صرف',
+    'traffic_sign': 'لافتة مرور',
+    'crosswalk': 'عبور مشاة',
+    'road': 'طريق',
+    'building': 'مبنى',
+    'tree': 'شجرة',
+    'electrical': 'عمود أو صندوق كهرباء',
+    'traffic_barrier': 'حاجز مروري',
+    'seating': 'مقعد',
+    'street_obstacle': 'عائق في الطريق',
+    'dog': 'كلب',
   };
 
   static const Set<String> _ignored = {

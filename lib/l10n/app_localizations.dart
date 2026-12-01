@@ -25,6 +25,7 @@ class AppLocalizations {
   String get location => isArabic ? 'الموقع' : 'Location';
   String get family => isArabic ? 'العائلة' : 'Family';
   String get glasses => isArabic ? 'النظارة' : 'Glasses';
+  String get camera => isArabic ? 'الكاميرا' : 'Camera';
   String get alerts => isArabic ? 'التنبيهات' : 'Alerts';
   String get settings => isArabic ? 'الإعدادات' : 'Settings';
   String get language => isArabic ? 'اللغة' : 'Language';

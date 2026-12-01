@@ -1,0 +1,15 @@
+person
+vehicle
+two_wheeler
+stairs
+manhole
+traffic_sign
+crosswalk
+road
+building
+tree
+electrical
+traffic_barrier
+seating
+street_obstacle
+dog

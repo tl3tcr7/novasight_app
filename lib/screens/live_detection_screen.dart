@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 import '../services/vision_service.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class LiveDetectionScreen extends StatefulWidget {
   const LiveDetectionScreen({super.key});
@@ -53,11 +54,22 @@ class _LiveDetectionScreenState extends State<LiveDetectionScreen>
 
   Future<void> _initCamera() async {
     try {
+      // --- الكود الجديد اللي هنضيفه عشان نطلب الصلاحية ---
+      final status = await Permission.camera.request();
+      if (!status.isGranted) {
+        setState(() => _error = 'محتاجين صلاحية الكاميرا عشان تشتغل');
+        return;
+      }
+      // ---------------------------------------------------
+
+      // الكود القديم بتاعك (سيبه زي ما هو)
       final cams = await availableCameras();
       if (cams.isEmpty) {
         setState(() => _error = 'لا توجد كاميرا متاحة');
         return;
       }
+
+      // ... باقي الكود بتاعك
       final back = cams.firstWhere(
             (c) => c.lensDirection == CameraLensDirection.back,
         orElse: () => cams.first,
